@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Scentium — Luxury Fragrance Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0D0618; }
+    :root {
+      --ink: #1A0A2E; --violet: #7C3AED; --violet-light: #EDE9FE;
+      --gold: #B45309; --amber: #D97706; --cream: #FEF9F0;
+      --cream-dark: #F5EFE0; --text: #1F2937; --muted: #6B7280;
+    }
+    ::-webkit-scrollbar { width: 0; }
+    .scentium-app {
+      font-family: 'DM Sans', sans-serif;
+      background: #0D0618;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 430px;
+      margin: 0 auto;
+      position: relative;
+      overflow-x: hidden;
+      color: #fff;
+    }
+    .display-font { font-family: 'Cormorant Garamond', serif; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse-glow { 0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,0.4);} 50%{box-shadow:0 0 0 8px rgba(124,58,237,0);} }
+    @keyframes scan { 0%{transform:translateY(-100%);opacity:0.8;} 100%{transform:translateY(400%);opacity:0;} }
+    @keyframes bloom { 0%{transform:scale(0.8);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+    .fade-up  { animation: fadeUp 0.5s ease forwards; }
+    .fade-up-1{ animation: fadeUp 0.5s 0.1s ease both; }
+    .fade-up-2{ animation: fadeUp 0.5s 0.2s ease both; }
+    .fade-up-3{ animation: fadeUp 0.5s 0.3s ease both; }
+    .fade-up-4{ animation: fadeUp 0.5s 0.4s ease both; }
+    .glass { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(12px); }
+    .glass-dark { background:rgba(10,4,24,0.6); border:1px solid rgba(255,255,255,0.08); backdrop-filter:blur(16px); }
+    .bottom-nav {
+      position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+      width:100%; max-width:430px;
+      background:rgba(13,6,24,0.95); border-top:1px solid rgba(255,255,255,0.08);
+      backdrop-filter:blur(20px); display:flex; justify-content:space-around;
+      padding:12px 0 20px; z-index:100;
+    }
+    .nav-item {
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      cursor:pointer; transition:all 0.2s; padding:4px 12px; border-radius:12px;
+      background:none; border:none; color:inherit;
+    }
+    .nav-item.active { color:#7C3AED; }
+    .nav-item:not(.active) { color:rgba(255,255,255,0.35); }
+    .nav-dot { width:4px; height:4px; border-radius:50%; background:#7C3AED; margin-top:2px; }
+    .btn-primary {
+      background:linear-gradient(135deg,#7C3AED,#5B21B6); color:white; border:none;
+      border-radius:14px; padding:14px 24px; font-family:'DM Sans',sans-serif;
+      font-size:15px; font-weight:500; cursor:pointer; width:100%; transition:all 0.2s;
+    }
+    .btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(124,58,237,0.4); }
+    .btn-gold {
+      background:linear-gradient(135deg,#B45309,#92400E); color:white; border:none;
+      border-radius:14px; padding:14px 24px; font-family:'DM Sans',sans-serif;
+      font-size:15px; font-weight:500; cursor:pointer; width:100%; transition:all 0.2s;
+    }
+    .btn-outline {
+      background:transparent; color:#7C3AED; border:1.5px solid #7C3AED;
+      border-radius:14px; padding:12px 20px; font-family:'DM Sans',sans-serif;
+      font-size:14px; font-weight:500; cursor:pointer; transition:all 0.2s; width:100%;
+    }
+    .accord-chip {
+      display:inline-flex; align-items:center; gap:6px; padding:6px 12px;
+      border-radius:100px; font-size:12px; font-weight:500; white-space:nowrap;
+      position:relative; overflow:hidden; border:none; cursor:pointer;
+    }
+    .intensity-bar {
+      position:absolute; left:0; bottom:0; height:2px;
+      background:rgba(255,255,255,0.5); transition:width 1.2s cubic-bezier(0.34,1.56,0.64,1);
+      border-radius:0 0 0 100px;
+    }
+    .radar-ring { fill:none; stroke:rgba(124,58,237,0.15); stroke-width:1; }
+    .form-group { margin-bottom:16px; }
+    .form-label {
+      font-size:11px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase;
+      color:rgba(255,255,255,0.45); margin-bottom:8px; display:block;
+    }
+    .form-label-dark {
+      font-size:11px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase;
+      color:#6B7280; margin-bottom:8px; display:block;
+    }
+    .toggle-group { display:flex; gap:8px; flex-wrap:wrap; }
+    .toggle-btn {
+      padding:8px 14px; border-radius:10px; border:1.5px solid rgba(255,255,255,0.15);
+      background:transparent; color:rgba(255,255,255,0.6); font-family:'DM Sans',sans-serif;
+      font-size:13px; cursor:pointer; transition:all 0.15s;
+    }
+    .toggle-btn.active { border-color:#7C3AED; background:rgba(124,58,237,0.2); color:#fff; }
+    .toggle-btn-cream {
+      padding:8px 14px; border-radius:10px; border:1.5px solid #E5E7EB;
+      background:transparent; color:#6B7280; font-family:'DM Sans',sans-serif;
+      font-size:13px; cursor:pointer; transition:all 0.15s;
+    }
+    .toggle-btn-cream.active { border-color:#7C3AED; background:#EDE9FE; color:#5B21B6; }
+    .scan-line {
+      position:absolute; left:0; right:0; height:2px;
+      background:linear-gradient(90deg,transparent,#7C3AED,transparent);
+      animation:scan 2s ease-in-out infinite;
+    }
+    .section-badge {
+      font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase;
+      padding:4px 10px; border-radius:100px; background:rgba(124,58,237,0.2);
+      color:#A78BFA; border:1px solid rgba(124,58,237,0.3);
+    }
+    .upsell-sheet {
+      position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+      width:100%; max-width:430px; background:#0D0618;
+      border-top:2px solid #D97706; border-radius:24px 24px 0 0;
+      padding:24px 20px 100px; z-index:200;
+      box-shadow:0 -20px 60px rgba(217,119,6,0.2); animation:bloom 0.3s ease;
+    }
+    .certificate {
+      background:linear-gradient(135deg,#0D0618 0%,#1A0A2E 50%,#0D0618 100%);
+      border:1px solid rgba(180,83,9,0.4); border-radius:20px; padding:32px 24px;
+      text-align:center; position:relative; overflow:hidden;
+    }
+    .certificate::before {
+      content:''; position:absolute; inset:0;
+      background:radial-gradient(ellipse at 50% 0%,rgba(180,83,9,0.08) 0%,transparent 70%);
+    }
+    .text-input {
+      width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+      border-radius:12px; padding:12px 16px; color:#fff; font-family:'DM Sans',sans-serif;
+      font-size:14px; outline:none; transition:border-color 0.2s;
+    }
+    .text-input:focus { border-color:#7C3AED; }
+    .text-input::placeholder { color:rgba(255,255,255,0.25); }
+    .scroll-content { flex:1; overflow-y:auto; padding:0 16px 100px; }
+    .sep { height:1px; background:rgba(255,255,255,0.07); margin:20px 0; }
+    .sep-cream { height:1px; background:rgba(0,0,0,0.07); margin:20px 0; }
+    .pathway-card {
+      border-radius:16px; padding:18px; border:1.5px solid rgba(255,255,255,0.1);
+      background:rgba(255,255,255,0.04); cursor:pointer; transition:all 0.2s; flex:1;
+    }
+    .pathway-card:hover,.pathway-card.selected { border-color:#D97706; background:rgba(217,119,6,0.08); }
+    .modal-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:300;
+      display:flex; align-items:flex-end; justify-content:center;
+    }
+    .modal-inner {
+      background:#0D0618; border-top:2px solid #7C3AED;
+      border-radius:24px 24px 0 0; padding:24px 20px 40px;
+      width:100%; max-width:430px; max-height:80vh; overflow-y:auto;
+      animation:bloom 0.3s ease;
+    }
+    .cert-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:300;
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+    .customer-nav { background:rgba(254,249,240,0.95) !important; border-top:1px solid rgba(0,0,0,0.08) !important; }
+    .weather-hero {
+      background:linear-gradient(135deg,#0E7490 0%,#0369A1 100%);
+      border-radius:24px; padding:24px; position:relative; overflow:hidden; margin-bottom:16px;
+    }
+    .weather-hero::after {
+      content:''; position:absolute; top:-30px; right:-30px;
+      width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.08);
+    }
+    .sub-card {
+      background:linear-gradient(135deg,#92400E 0%,#B45309 100%);
+      border-radius:24px; padding:24px; position:relative; overflow:hidden; margin-bottom:16px;
+    }
+    .bottle-card {
+      border-radius:20px; padding:20px 16px; text-align:center; cursor:pointer;
+      transition:transform 0.2s; position:relative; border:1px solid rgba(0,0,0,0.06); background:white;
+    }
+    .bottle-card:hover { transform:translateY(-4px); }
+    .bottle-emoji { font-size:40px; display:block; margin-bottom:12px; }
+    .verified-badge {
+      position:absolute; top:10px; right:10px; width:20px; height:20px;
+      background:#059669; border-radius:50%; display:flex; align-items:center;
+      justify-content:center; font-size:11px; color:white;
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const ACCORDS = [
+  { name:"Oud",       color:"#1A0A2E", text:"#fff" },
+  { name:"Rose",      color:"#BE185D", text:"#fff" },
+  { name:"Citrus",    color:"#D97706", text:"#fff" },
+  { name:"Musk",      color:"#6B7280", text:"#fff" },
+  { name:"Amber",     color:"#B45309", text:"#fff" },
+  { name:"Sandalwood",color:"#92400E", text:"#fff" },
+  { name:"Vetiver",   color:"#3F6212", text:"#fff" },
+  { name:"Iris",      color:"#7C3AED", text:"#fff" },
+  { name:"Jasmine",   color:"#D1FAE5", text:"#166534" },
+  { name:"Leather",   color:"#78350F", text:"#fff" },
+  { name:"Aquatic",   color:"#0E7490", text:"#fff" },
+  { name:"Spice",     color:"#B91C1C", text:"#fff" },
+  { name:"Vanilla",   color:"#FDE68A", text:"#1F2937" },
+  { name:"Bergamot",  color:"#65A30D", text:"#fff" },
+  { name:"Neroli",    color:"#FEF3C7", text:"#92400E" },
+  { name:"Patchouli", color:"#4D7C0F", text:"#fff" },
+  { name:"Cedar",     color:"#A16207", text:"#fff" },
+  { name:"Smoke",     color:"#44403C", text:"#fff" },
+];
+
+const PERFUMES = [
+  { id:1, name:"Nuit Sauvage",    concentration:"Eau de Parfum",    price:"£385", match:94, accords:["Oud","Amber","Leather","Smoke"],           story:"Born from a single desert night in Oman, this is the scent of stars seen through woodsmoke.", emoji:"🌑" },
+  { id:2, name:"Lumière Rosée",   concentration:"Eau de Parfum",    price:"£295", match:88, accords:["Rose","Iris","Jasmine","Neroli"],            story:"Distilled from 10,000 Taif roses — a single bottle represents the harvest of 40 roses.", emoji:"🌹" },
+  { id:3, name:"Forêt Secrète",   concentration:"Extrait de Parfum", price:"£520", match:79, accords:["Cedar","Vetiver","Patchouli","Sandalwood"], story:"Created in collaboration with a botanist who spent 3 years mapping the ancient forests of Hokkaido.", emoji:"🌲" },
+];
+
+const COLLECTION = [
+  { id:1, name:"Nuit Sauvage",  concentration:"EDP",    lastWorn:"2 days ago", certified:true,  emoji:"🌑", accords:["Oud","Amber"] },
+  { id:2, name:"Lumière Rosée", concentration:"EDP",    lastWorn:"Today",      certified:true,  emoji:"🌹", accords:["Rose","Iris"] },
+  { id:3, name:"Forêt Secrète", concentration:"Extrait", lastWorn:"1 week ago", certified:false, emoji:"🌲", accords:["Cedar","Vetiver"] },
+  { id:4, name:"Soleil Blanc",  concentration:"EDT",    lastWorn:"3 days ago", certified:true,  emoji:"☀️", accords:["Citrus","Neroli"] },
+];
+
+const FORECAST = [
+  {day:"Mon",emoji:"🌧️",rec:"Cedar"},{day:"Tue",emoji:"⛅",rec:"Rose"},
+  {day:"Wed",emoji:"☀️",rec:"Citrus"},{day:"Thu",emoji:"🌤️",rec:"Iris"},
+  {day:"Fri",emoji:"🌙",rec:"Oud"},{day:"Sat",emoji:"☀️",rec:"Neroli"},
+  {day:"Sun",emoji:"☀️",rec:"Jasmine"},
+];
+
+function useIntensities() {
+  const [vals, setVals] = useState(ACCORDS.map(()=>0));
+  useEffect(()=>{
+    const targets = ACCORDS.map(()=>Math.floor(Math.random()*100));
+    const t = setTimeout(()=>setVals(targets), 400);
+    return ()=>clearTimeout(t);
+  },[]);
+  return vals;
+}
+
+/* ── RADAR CHART ── */
+function Radar({ intensities }) {
+  const size=200, cx=100, cy=100, r=72, n=8;
+  const pts = Array.from({length:n},(_,i)=>{
+    const a=(i/n)*2*Math.PI - Math.PI/2;
+    const v=(intensities[i]||0)/100;
+    return { x:cx+r*v*Math.cos(a), y:cy+r*v*Math.sin(a),
+             lx:cx+(r+18)*Math.cos(a), ly:cy+(r+18)*Math.sin(a) };
+  });
+  const grid = Array.from({length:n},(_,i)=>{
+    const a=(i/n)*2*Math.PI - Math.PI/2;
+    return {x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)};
+  });
+  const poly = pts.map(p=>`${p.x},${p.y}`).join(' ');
+  const gridStr = grid.map(p=>`${p.x},${p.y}`).join(' ');
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {[0.25,0.5,0.75,1].map(f=>(
+        <polygon key={f} points={grid.map(p=>`${cx+(p.x-cx)*f},${cy+(p.y-cy)*f}`).join(' ')} className="radar-ring"/>
+      ))}
+      {grid.map((p,i)=><line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(124,58,237,0.15)" strokeWidth={1}/>)}
+      <polygon points={poly} fill="rgba(124,58,237,0.25)" stroke="#7C3AED" strokeWidth={2} style={{transition:'all 1s cubic-bezier(0.34,1.56,0.64,1)'}}/>
+      {pts.map((p,i)=>(
+        <circle key={i} cx={p.x} cy={p.y} r={3} fill={ACCORDS[i].color} stroke="#fff" strokeWidth={1}/>
+      ))}
+      {pts.map((p,i)=>(
+        <text key={i} x={p.lx} y={p.ly} fontSize={8} fill="rgba(255,255,255,0.5)" textAnchor="middle" dominantBaseline="middle">
+          {ACCORDS[i].name}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+/* ── MATCH CARD ── */
+function MatchCard({ perfume, rank }) {
+  const rankColors=["#D97706","#9CA3AF","#B45309"];
+  const rankLabels=["Best Match","2nd Match","3rd Match"];
+  const arc=(perfume.match/100)*283;
+  return (
+    <div className="glass" style={{borderRadius:20,padding:18,marginBottom:12,position:'relative'}}>
+      <div style={{position:'absolute',top:14,right:14}}>
+        <svg width={44} height={44} viewBox="0 0 44 44">
+          <circle cx={22} cy={22} r={18} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={3}/>
+          <circle cx={22} cy={22} r={18} fill="none" stroke={rankColors[rank]} strokeWidth={3}
+            strokeLinecap="round" strokeDasharray={`${arc} 283`} transform="rotate(-90 22 22)"
+            style={{transition:'stroke-dasharray 1s ease'}}/>
+          <text x={22} y={26} fontSize={10} fontWeight={700} fill={rankColors[rank]} textAnchor="middle">{perfume.match}%</text>
+        </svg>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:12}}>
+        <div style={{width:52,height:52,borderRadius:14,background:`linear-gradient(135deg,${ACCORDS.find(a=>a.name===perfume.accords[0])?.color||'#1A0A2E'},#0D0618)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,border:'1px solid rgba(255,255,255,0.1)'}}>
+          {perfume.emoji}
+        </div>
+        <div>
+          <div style={{fontSize:11,color:rankColors[rank],fontWeight:600,letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:2}}>{rankLabels[rank]}</div>
+          <div className="display-font" style={{fontSize:20,fontWeight:600}}>{perfume.name}</div>
+          <div style={{fontSize:12,color:'rgba(255,255,255,0.5)'}}>{perfume.concentration}</div>
+        </div>
+      </div>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12,alignItems:'center'}}>
+        {perfume.accords.map(a=>{
+          const acc=ACCORDS.find(x=>x.name===a);
+          return <span key={a} style={{background:acc?.color,color:acc?.text,fontSize:11,padding:'4px 10px',borderRadius:100}}>{a}</span>;
+        })}
+        <span style={{marginLeft:'auto',fontSize:16,fontWeight:700,color:'#D97706'}}>{perfume.price}</span>
+      </div>
+      <div style={{fontSize:12,color:'rgba(255,255,255,0.45)',fontStyle:'italic',lineHeight:1.5}}>"{perfume.story}"</div>
+    </div>
+  );
+}
+
+/* ── HOOKS MODAL ── */
+function HooksModal({ perfume, onClose }) {
+  const hooks=[
+    '"This was created for someone who finds silence too loud — it speaks for you."',
+    '"The rarest ingredient: pure Oud resin — 100x rarer than gold by weight."',
+    '"The sillage here is extraordinary — imagine entering a room and leaving a memory."',
+    '"Only 340 bottles of this concentration were produced globally this year."',
+    '"If you love depth and mystery, this is the elevated counterpart — it breathes differently on every skin."',
+    '"It was composed over 4 years. The nose returned to it 200 times before releasing it."',
+  ];
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-inner" onClick={e=>e.stopPropagation()}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:20}}>
+          <div>
+            <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:4}}>Storytelling Hooks</div>
+            <div className="display-font" style={{fontSize:22,fontWeight:600}}>{perfume.name}</div>
+          </div>
+          <button onClick={onClose} style={{background:'rgba(255,255,255,0.08)',border:'none',color:'#fff',width:36,height:36,borderRadius:'50%',cursor:'pointer',fontSize:20,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
+        </div>
+        <div className="glass" style={{borderRadius:16,padding:16,marginBottom:16,textAlign:'center'}}>
+          <div style={{fontSize:32,marginBottom:8}}>🎬</div>
+          <div style={{fontSize:13,color:'rgba(255,255,255,0.5)'}}>Staff-Only Master Perfumer Video</div>
+          <div style={{fontSize:12,color:'rgba(255,255,255,0.3)'}}>8 min — Tap to watch</div>
+        </div>
+        <div style={{fontSize:11,color:'rgba(255,255,255,0.4)',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:12}}>Use These Lines:</div>
+        {hooks.map((hook,i)=>(
+          <div key={i} className="glass" style={{borderRadius:14,padding:'12px 16px',marginBottom:8,cursor:'pointer',display:'flex',gap:10,alignItems:'flex-start'}}
+            onClick={()=>navigator.clipboard?.writeText(hook).catch(()=>{})}>
+            <span style={{color:'#7C3AED',fontSize:14,flexShrink:0}}>▶</span>
+            <span style={{fontSize:13,color:'rgba(255,255,255,0.75)',lineHeight:1.5}}>{hook}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── CERTIFICATE MODAL ── */
+function CertModal({ bottle, onClose }) {
+  const [scanning, setScanning] = useState(true);
+  useEffect(()=>{ const t=setTimeout(()=>setScanning(false),2500); return ()=>clearTimeout(t); },[]);
+  return (
+    <div className="cert-overlay" onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:390,animation:'bloom 0.3s ease'}}>
+        {scanning ? (
+          <div className="glass" style={{borderRadius:24,padding:32,textAlign:'center'}}>
+            <div style={{width:200,height:200,margin:'0 auto 24px',border:'2px solid #7C3AED',borderRadius:16,position:'relative',overflow:'hidden'}}>
+              <div className="scan-line"/>
+              <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:48}}>{bottle?.emoji||'🌑'}</div>
+            </div>
+            <div style={{fontSize:16,color:'#A78BFA',marginBottom:8}}>Authenticating...</div>
+            <div style={{fontSize:13,color:'rgba(255,255,255,0.4)'}}>Querying blockchain ledger</div>
+          </div>
+        ) : (
+          <div className="certificate">
+            <div style={{fontSize:28,marginBottom:4}}>✦</div>
+            <div style={{fontSize:11,color:'#D97706',letterSpacing:'0.15em',textTransform:'uppercase',marginBottom:16}}>Certificate of Authenticity</div>
+            <div style={{fontSize:48,marginBottom:4}}>{bottle?.emoji||'🌑'}</div>
+            <div className="display-font" style={{fontSize:26,fontWeight:600,marginBottom:4}}>{bottle?.name||'Nuit Sauvage'}</div>
+            <div style={{fontSize:13,color:'rgba(255,255,255,0.5)',marginBottom:24}}>{bottle?.concentration||'Eau de Parfum'}</div>
+            <div style={{background:'rgba(255,255,255,0.04)',borderRadius:16,padding:20,marginBottom:20,textAlign:'left'}}>
+              {[['Serial No.','SNT-2024-00847'],['Batch','B24-OUD-113'],['Distilled','March 2024, Grasse'],['Origin','Oman / France'],['Sold By','Scentium Mayfair'],['Date','14 Oct 2024']].map(([k,v])=>(
+                <div key={k} style={{display:'flex',justifyContent:'space-between',marginBottom:10}}>
+                  <span style={{fontSize:12,color:'rgba(255,255,255,0.4)'}}>{k}</span>
+                  <span style={{fontSize:12,color:'#D97706',fontWeight:500}}>{v}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{fontSize:32,marginBottom:8}}>✅</div>
+            <div style={{fontSize:14,color:'#6EE7B7',fontWeight:500,marginBottom:20}}>Verified Authentic</div>
+            <button className="btn-gold" onClick={onClose}>Share Certificate</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════
+   SALESMAN SCREENS
+══════════════════════════════ */
+
+function SalesmanProfile({ onComplete }) {
+  const [name,setName]=useState('');
+  const [gender,setGender]=useState('Male');
+  const [purpose,setPurpose]=useState('In-Store Sales');
+  const [role,setRole]=useState('Senior Associate');
+  const [time,setTime]=useState('Day');
+  return (
+    <div style={{padding:'60px 20px 100px'}}>
+      <div className="fade-up" style={{marginBottom:32}}>
+        <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Staff Portal</div>
+        <div className="display-font" style={{fontSize:34,fontWeight:600,lineHeight:1.1}}>Your Profile</div>
+        <div style={{fontSize:14,color:'rgba(255,255,255,0.4)',marginTop:8}}>Configure your identity to personalise the AI.</div>
+      </div>
+      <div className="glass fade-up-1" style={{borderRadius:20,padding:24,marginBottom:16}}>
+        <div className="form-group">
+          <label className="form-label">Full Name</label>
+          <input className="text-input" placeholder="Enter your name..." value={name} onChange={e=>setName(e.target.value)}/>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Gender</label>
+          <div className="toggle-group">
+            {['Male','Female','Non-Binary','Prefer Not to Say'].map(g=>(
+              <button key={g} className={`toggle-btn${gender===g?' active':''}`} onClick={()=>setGender(g)}>{g}</button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Purpose of Use</label>
+          <div className="toggle-group">
+            {['In-Store Sales','VIP Consultation','Private Event','Training Mode'].map(p=>(
+              <button key={p} className={`toggle-btn${purpose===p?' active':''}`} onClick={()=>setPurpose(p)}>{p}</button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Your Role</label>
+          <div className="toggle-group">
+            {['Junior Associate','Senior Associate','Fragrance Specialist','Store Manager'].map(r=>(
+              <button key={r} className={`toggle-btn${role===r?' active':''}`} onClick={()=>setRole(r)}>{r}</button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Time of Use</label>
+          <div className="toggle-group">
+            {[['Day','☀️ Day'],['Night','🌙 Night']].map(([v,l])=>(
+              <button key={v} className={`toggle-btn${time===v?' active':''}`} onClick={()=>setTime(v)}>{l}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button className="btn-primary fade-up-2" onClick={onComplete}>Enter Dashboard →</button>
+    </div>
+  );
+}
+
+function SalesmanDashboard({ onUpsell, onHooks }) {
+  const intensities=useIntensities();
+  const [activeAccord,setActiveAccord]=useState(null);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{ const t=setTimeout(()=>setReady(true),600); return ()=>clearTimeout(t); },[]);
+  return (
+    <div className="scroll-content">
+      <div style={{paddingTop:20,marginBottom:24}}>
+        <span className="section-badge" style={{marginBottom:12,display:'inline-block'}}>● LIVE SESSION</span>
+        <div className="display-font" style={{fontSize:28,fontWeight:600}}>Neuro-Link Dashboard</div>
+        <div style={{fontSize:13,color:'rgba(255,255,255,0.4)',marginTop:4}}>Client connected — reading biosignals</div>
+      </div>
+
+      {/* Emotional Profile */}
+      <div className="glass fade-up" style={{borderRadius:24,padding:20,marginBottom:16}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
+          <div>
+            <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:4}}>Sub-Module 1A</div>
+            <div style={{fontSize:17,fontWeight:600}}>Emotional Profile</div>
+          </div>
+          <div style={{fontSize:11,color:'#6EE7B7',background:'rgba(16,185,129,0.1)',padding:'4px 10px',borderRadius:100,border:'1px solid rgba(16,185,129,0.2)'}}>● LIVE</div>
+        </div>
+        <div style={{display:'flex',justifyContent:'center',marginBottom:16}}>
+          <Radar intensities={intensities}/>
+        </div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {ACCORDS.map((acc,i)=>{
+            const intensity=intensities[i]||0;
+            const glowing=intensity>70;
+            const isActive=activeAccord?.name===acc.name;
+            return (
+              <button key={acc.name} className="accord-chip" onClick={()=>setActiveAccord(isActive?null:acc)}
+                style={{background:acc.color,color:acc.text,animation:glowing?'pulse-glow 2s infinite':'none',transform:isActive?'scale(1.08)':'scale(1)',transition:'transform 0.15s'}}>
+                {acc.name}
+                <span style={{fontSize:10,opacity:0.8}}>{intensity}%</span>
+                <div className="intensity-bar" style={{width:`${intensity}%`}}/>
+              </button>
+            );
+          })}
+        </div>
+        {activeAccord && (
+          <div className="glass-dark fade-up" style={{borderRadius:16,padding:16,marginTop:14}}>
+            <div style={{fontSize:13,fontWeight:600,marginBottom:8}}>{activeAccord.name} — Deep Dive</div>
+            <div style={{fontSize:12,color:'rgba(255,255,255,0.5)',marginBottom:10}}>Strong positive neural response detected.</div>
+            <div style={{fontSize:12,color:'#A78BFA',marginBottom:6}}>Top perfumes featuring {activeAccord.name}:</div>
+            {PERFUMES.filter(p=>p.accords.includes(activeAccord.name)).map(p=>(
+              <div key={p.id} style={{fontSize:12,color:'rgba(255,255,255,0.6)',marginTop:4}}>→ {p.name} ({p.price})</div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Perfect Match */}
+      <div className="fade-up-1">
+        <div style={{marginBottom:14}}>
+          <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:4}}>Sub-Module 1B</div>
+          <div style={{fontSize:17,fontWeight:600}}>The Perfect Match</div>
+          <div style={{fontSize:12,color:'rgba(255,255,255,0.4)'}}>AI-ranked by bio-response signals</div>
+        </div>
+        {ready && PERFUMES.map((p,i)=><MatchCard key={p.id} perfume={p} rank={i}/>)}
+      </div>
+
+      {/* Upsell trigger */}
+      <div className="fade-up-2">
+        <div className="sep"/>
+        <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:12}}>Module 2 — Upsell Engine</div>
+        <button onClick={onUpsell} style={{width:'100%',borderRadius:16,padding:'16px 20px',background:'rgba(217,119,6,0.12)',border:'1.5px solid rgba(217,119,6,0.4)',color:'#D97706',fontFamily:"'DM Sans',sans-serif",fontSize:14,fontWeight:500,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <span>⚡ Client concerned about longevity?</span>
+          <span style={{fontSize:18}}>→</span>
+        </button>
+      </div>
+
+      {/* Library */}
+      <div className="fade-up-3" style={{marginTop:24,marginBottom:24}}>
+        <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:14}}>Sub-Module 1C — Masterclass Library</div>
+        {PERFUMES.map(p=>(
+          <div key={p.id} className="glass" onClick={()=>onHooks(p)} style={{borderRadius:16,padding:'14px 16px',marginBottom:10,cursor:'pointer',display:'flex',alignItems:'center',gap:14,transition:'all 0.15s'}}>
+            <div style={{fontSize:28,width:48,height:48,background:'rgba(255,255,255,0.05)',borderRadius:12,display:'flex',alignItems:'center',justifyContent:'center'}}>{p.emoji}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:14,fontWeight:500,marginBottom:2}}>{p.name}</div>
+              <div style={{fontSize:12,color:'rgba(255,255,255,0.4)',fontStyle:'italic'}}>{p.story.substring(0,52)}...</div>
+            </div>
+            <span style={{color:'#7C3AED',fontSize:16}}>▶</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SalesmanCRM({ onVerify }) {
+  const [selected,setSelected]=useState(null);
+  const clients=[
+    {name:'Lady Victoria H.',  tier:'Ultra VIP', spend:'£12,400', last:'3 days ago',   accords:['Oud','Rose','Amber'],        initials:'VH'},
+    {name:'Mr. James Whitfield',tier:'VIP',       spend:'£6,200',  last:'2 weeks ago',  accords:['Cedar','Leather','Vetiver'], initials:'JW'},
+    {name:'Ms. Amara Diallo',  tier:'VIP',       spend:'£4,800',  last:'1 month ago',  accords:['Jasmine','Iris','Neroli'],   initials:'AD'},
+  ];
+  return (
+    <div className="scroll-content">
+      <div style={{paddingTop:20,marginBottom:24}}>
+        <div style={{fontSize:11,color:'#A78BFA',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Module 3</div>
+        <div className="display-font" style={{fontSize:28,fontWeight:600}}>Client Book 2.0</div>
+      </div>
+      <div className="glass fade-up" style={{borderRadius:16,padding:'12px 16px',marginBottom:20,display:'flex',alignItems:'center',gap:12}}>
+        <span style={{color:'rgba(255,255,255,0.3)',fontSize:16}}>🔍</span>
+        <input placeholder="Search clients..." style={{background:'transparent',border:'none',outline:'none',color:'rgba(255,255,255,0.6)',fontFamily:"'DM Sans',sans-serif",fontSize:14,flex:1}}/>
+      </div>
+      {clients.map((c,i)=>(
+        <div key={i} className="glass" onClick={()=>setSelected(selected?.name===c.name?null:c)}
+          style={{borderRadius:20,padding:18,marginBottom:12,cursor:'pointer',transition:'all 0.2s',border:selected?.name===c.name?'1px solid rgba(124,58,237,0.4)':'1px solid rgba(255,255,255,0.07)'}}>
+          <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:12}}>
+            <div style={{width:48,height:48,borderRadius:'50%',background:'linear-gradient(135deg,#7C3AED,#3B0764)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:700,color:'#fff'}}>{c.initials}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:15,fontWeight:600,marginBottom:2}}>{c.name}</div>
+              <div style={{fontSize:12,color:'#D97706'}}>{c.tier} · Last visit {c.last}</div>
+            </div>
+            <div style={{fontSize:16,fontWeight:700,color:'#A78BFA'}}>{c.spend}</div>
+          </div>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+            {c.accords.map(a=>{
+              const acc=ACCORDS.find(x=>x.name===a);
+              return <span key={a} style={{background:acc?.color,color:acc?.text,fontSize:11,padding:'4px 10px',borderRadius:100}}>{a}</span>;
+            })}
+          </div>
+          {selected?.name===c.name && (
+            <div className="fade-up">
+              <div className="sep"/>
+              <div style={{fontSize:12,color:'rgba(255,255,255,0.45)',marginBottom:10}}>Purchase History</div>
+              {PERFUMES.slice(0,2).map(p=>(
+                <div key={p.id} style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
+                  <span style={{fontSize:13}}>{p.emoji} {p.name}</span>
+                  <span style={{fontSize:13,color:'#D97706'}}>{p.price}</span>
+                </div>
+              ))}
+              <button className="btn-primary" style={{marginTop:14,fontSize:13}}
+                onClick={e=>{e.stopPropagation();onVerify(COLLECTION[0]);}}>
+                🔐 Verify Bottle Authenticity
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ══════════════════════════════
+   CUSTOMER SCREENS
+══════════════════════════════ */
+
+function CustomerProfile({ onComplete }) {
+  const [name,setName]=useState('');
+  const [gender,setGender]=useState('Female');
+  const [purposes,setPurposes]=useState(['Daily Wear']);
+  const [times,setTimes]=useState(['Morning','Evening']);
+  const toggle=(arr,set,val)=>set(arr.includes(val)?arr.filter(x=>x!==val):[...arr,val]);
+  return (
+    <div style={{padding:'60px 20px 100px',background:'var(--cream)',minHeight:'100vh'}}>
+      <div className="fade-up" style={{marginBottom:32}}>
+        <div style={{fontSize:11,color:'#7C3AED',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Your Profile</div>
+        <div className="display-font" style={{fontSize:34,fontWeight:600,lineHeight:1.1,color:'#1A0A2E'}}>Welcome to Scentium</div>
+        <div style={{fontSize:14,color:'#6B7280',marginTop:8}}>Tell us about yourself to personalise your experience.</div>
+      </div>
+      <div className="fade-up-1" style={{background:'white',borderRadius:20,padding:24,marginBottom:16,border:'1px solid rgba(0,0,0,0.06)'}}>
+        <div className="form-group">
+          <label className="form-label-dark">Full Name</label>
+          <input placeholder="Your name..." value={name} onChange={e=>setName(e.target.value)}
+            style={{width:'100%',background:'#F9FAFB',border:'1px solid #E5E7EB',borderRadius:12,padding:'12px 16px',color:'#1F2937',fontFamily:"'DM Sans',sans-serif",fontSize:14,outline:'none'}}/>
+        </div>
+        <div className="form-group">
+          <label className="form-label-dark">Gender</label>
+          <div className="toggle-group">
+            {['Female','Male','Non-Binary','Prefer Not to Say'].map(g=>(
+              <button key={g} className={`toggle-btn-cream${gender===g?' active':''}`} onClick={()=>setGender(g)}>{g}</button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label-dark">Purpose of Use</label>
+          <div className="toggle-group">
+            {['Daily Wear','Date Night','Work','Special Occasion','Collecting'].map(p=>(
+              <button key={p} className={`toggle-btn-cream${purposes.includes(p)?' active':''}`} onClick={()=>toggle(purposes,setPurposes,p)}>{p}</button>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label-dark">When do you wear fragrance?</label>
+          <div className="toggle-group">
+            {['Morning','Afternoon','Evening','Night'].map(t=>(
+              <button key={t} className={`toggle-btn-cream${times.includes(t)?' active':''}`} onClick={()=>toggle(times,setTimes,t)}>{t}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button className="btn-primary fade-up-2" onClick={onComplete}>Enter Your World →</button>
+    </div>
+  );
+}
+
+function CustomerToday() {
+  return (
+    <div style={{background:'var(--cream)',paddingBottom:20}}>
+      <div style={{padding:'20px 20px 16px'}}>
+        <div style={{fontSize:11,color:'#7C3AED',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Good Evening</div>
+        <div className="display-font" style={{fontSize:30,fontWeight:600,color:'#1A0A2E'}}>Today's Concierge</div>
+      </div>
+      <div style={{padding:'0 16px'}}>
+        <div className="weather-hero fade-up">
+          <div style={{fontSize:11,letterSpacing:'0.1em',textTransform:'uppercase',opacity:0.7,marginBottom:8}}>Atmospheric Scent-Sync</div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+            <div>
+              <div className="display-font" style={{fontSize:40,fontWeight:300}}>18°C</div>
+              <div style={{fontSize:14,opacity:0.8}}>Partly Cloudy</div>
+            </div>
+            <div style={{textAlign:'right'}}>
+              <div style={{fontSize:12,opacity:0.7}}>Humidity 72%</div>
+              <div style={{fontSize:12,opacity:0.7}}>AQI Good</div>
+            </div>
+          </div>
+          <div style={{background:'rgba(255,255,255,0.15)',borderRadius:16,padding:16}}>
+            <div style={{fontSize:11,textTransform:'uppercase',letterSpacing:'0.1em',opacity:0.7,marginBottom:8}}>Today's Recommendation</div>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <div style={{fontSize:32}}>🌹</div>
+              <div>
+                <div className="display-font" style={{fontSize:20,fontWeight:600}}>Lumière Rosée</div>
+                <div style={{fontSize:12,opacity:0.85,lineHeight:1.4}}>Humidity at 72% — your Rose EDP will bloom beautifully without becoming heavy.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="fade-up-1" style={{background:'#F3F4F6',borderRadius:20,padding:18,marginBottom:16}}>
+          <div style={{fontSize:12,color:'#6B7280',fontWeight:600,marginBottom:12,textTransform:'uppercase',letterSpacing:'0.08em'}}>Avoid Today</div>
+          <div style={{display:'flex',gap:12}}>
+            {[{name:'Nuit Sauvage',reason:'Heavy Oud may overwhelm in high humidity',emoji:'🌑'},{name:'Forêt Secrète',reason:'Dense woods underperform above 70% humidity',emoji:'🌲'}].map(p=>(
+              <div key={p.name} style={{flex:1,background:'white',borderRadius:14,padding:14,border:'1px solid #E5E7EB'}}>
+                <div style={{fontSize:24,marginBottom:6}}>{p.emoji}</div>
+                <div style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:4}}>{p.name}</div>
+                <div style={{fontSize:11,color:'#9CA3AF',lineHeight:1.4}}>{p.reason}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="fade-up-2">
+          <div style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:12}}>7-Day Scent Forecast</div>
+          <div style={{display:'flex',gap:8,overflowX:'auto',paddingBottom:8}}>
+            {FORECAST.map((f,i)=>(
+              <div key={i} style={{background:i===0?'#7C3AED':'white',color:i===0?'#fff':'#374151',borderRadius:14,padding:'12px 14px',textAlign:'center',flexShrink:0,minWidth:62,border:'1px solid rgba(0,0,0,0.06)'}}>
+                <div style={{fontSize:11,marginBottom:4,opacity:0.7}}>{f.day}</div>
+                <div style={{fontSize:20,marginBottom:6}}>{f.emoji}</div>
+                <div style={{fontSize:11,fontWeight:500}}>{f.rec}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CustomerSubscription() {
+  const [freq,setFreq]=useState('Every 4 weeks');
+  const [subscribed,setSubscribed]=useState(false);
+  return (
+    <div style={{background:'var(--cream)'}}>
+      <div style={{padding:'20px 20px 16px'}}>
+        <div style={{fontSize:11,color:'#7C3AED',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Module 2</div>
+        <div className="display-font" style={{fontSize:30,fontWeight:600,color:'#1A0A2E'}}>Longevity Primer</div>
+      </div>
+      <div style={{padding:'0 16px'}}>
+        <div className="sub-card fade-up">
+          <div style={{fontSize:11,letterSpacing:'0.1em',textTransform:'uppercase',opacity:0.7,marginBottom:12}}>The Roll-On Subscription</div>
+          <div className="display-font" style={{fontSize:26,fontWeight:600,lineHeight:1.2,marginBottom:12}}>Every Perfume.<br/>Longer. Guaranteed.</div>
+          <div style={{fontSize:13,opacity:0.85,lineHeight:1.5,marginBottom:20}}>The Longevity Primer is pH-neutral and fragrance-free — it amplifies rather than competes with your scent, extending wear by 2–3x on any skin type.</div>
+          <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+            {['2–3x longer','pH neutral','Any skin type'].map(t=>(
+              <div key={t} style={{background:'rgba(255,255,255,0.2)',borderRadius:100,padding:'5px 12px',fontSize:12,fontWeight:500}}>{t}</div>
+            ))}
+          </div>
+        </div>
+
+        <div className="fade-up-1" style={{background:'white',borderRadius:20,padding:20,marginBottom:16,border:'1px solid rgba(0,0,0,0.06)'}}>
+          <div style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:16}}>How It Works</div>
+          {[{step:'01',title:'Apply the Primer',desc:'Roll onto pulse points — wrists, neck, behind ears. Wait 30 seconds.'},
+            {step:'02',title:'Spray your Perfume',desc:'Apply your fragrance over the primed skin as usual.'},
+            {step:'03',title:'Enjoy 2–3x Longer',desc:'The primer locks the scent molecules to your skin regardless of your pH.'}].map(s=>(
+            <div key={s.step} style={{display:'flex',gap:14,marginBottom:16,alignItems:'flex-start'}}>
+              <div style={{width:32,height:32,borderRadius:'50%',background:'#EDE9FE',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:'#7C3AED',flexShrink:0}}>{s.step}</div>
+              <div>
+                <div style={{fontSize:14,fontWeight:600,color:'#1F2937',marginBottom:2}}>{s.title}</div>
+                <div style={{fontSize:12,color:'#6B7280',lineHeight:1.5}}>{s.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="fade-up-2" style={{background:'white',borderRadius:20,padding:20,marginBottom:16,border:'1px solid rgba(0,0,0,0.06)'}}>
+          <div style={{fontSize:13,fontWeight:600,color:'#374151',marginBottom:14}}>Choose Your Frequency</div>
+          {['Every 4 weeks','Every 8 weeks','Every 12 weeks'].map(f=>(
+            <div key={f} onClick={()=>setFreq(f)} style={{borderRadius:14,padding:'14px 16px',marginBottom:8,cursor:'pointer',transition:'all 0.15s',border:freq===f?'2px solid #7C3AED':'2px solid #E5E7EB',background:freq===f?'#EDE9FE':'transparent',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <span style={{fontSize:14,fontWeight:500,color:freq===f?'#5B21B6':'#374151'}}>{f}</span>
+              {freq===f && <span style={{color:'#7C3AED',fontSize:18}}>✓</span>}
+            </div>
+          ))}
+        </div>
+
+        {subscribed ? (
+          <div className="fade-up" style={{background:'linear-gradient(135deg,#065F46,#047857)',borderRadius:20,padding:20,marginBottom:16,textAlign:'center'}}>
+            <div style={{fontSize:32,marginBottom:8}}>✓</div>
+            <div className="display-font" style={{fontSize:20,color:'white',marginBottom:4}}>Subscription Active</div>
+            <div style={{fontSize:13,color:'rgba(255,255,255,0.8)'}}>{freq} · Next delivery: 15 Mar</div>
+            <button onClick={()=>setSubscribed(false)} style={{marginTop:14,background:'rgba(255,255,255,0.2)',border:'none',color:'white',borderRadius:10,padding:'8px 16px',cursor:'pointer',fontSize:13}}>Manage</button>
+          </div>
+        ) : (
+          <button className="btn-primary fade-up-3" onClick={()=>setSubscribed(true)}>Subscribe — {freq}</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CustomerCollection({ onCertificate }) {
+  const [sel,setSel]=useState(null);
+  return (
+    <div style={{background:'var(--cream)'}}>
+      <div style={{padding:'20px 20px 16px'}}>
+        <div style={{fontSize:11,color:'#7C3AED',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:8}}>Your Vault</div>
+        <div className="display-font" style={{fontSize:30,fontWeight:600,color:'#1A0A2E'}}>My Collection</div>
+        <div style={{fontSize:13,color:'#6B7280',marginTop:4}}>{COLLECTION.length} bottles · {COLLECTION.filter(b=>b.certified).length} authenticated</div>
+      </div>
+      <div style={{padding:'0 16px'}}>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:16}}>
+          {COLLECTION.map((b,i)=>(
+            <div key={b.id} className="bottle-card" onClick={()=>setSel(sel?.id===b.id?null:b)}>
+              {b.certified && <div className="verified-badge">✓</div>}
+              <span className="bottle-emoji">{b.emoji}</span>
+              <div style={{fontSize:14,fontWeight:600,color:'#1F2937',marginBottom:2,lineHeight:1.2}}>{b.name}</div>
+              <div style={{fontSize:11,color:'#9CA3AF',marginBottom:8}}>{b.concentration}</div>
+              <div style={{fontSize:11,color:'#6B7280',marginBottom:8}}>Last worn: {b.lastWorn}</div>
+              <div style={{display:'flex',gap:4,justifyContent:'center',flexWrap:'wrap'}}>
+                {b.accords.map(a=>{
+                  const acc=ACCORDS.find(x=>x.name===a);
+                  return <span key={a} style={{background:acc?.color,color:acc?.text,fontSize:10,padding:'2px 8px',borderRadius:100}}>{a}</span>;
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+        {sel && (
+          <div className="fade-up" style={{background:'white',borderRadius:20,padding:20,marginBottom:16,border:'1px solid rgba(124,58,237,0.2)'}}>
+            <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:16}}>
+              <span style={{fontSize:36}}>{sel.emoji}</span>
+              <div>
+                <div className="display-font" style={{fontSize:20,fontWeight:600,color:'#1A0A2E'}}>{sel.name}</div>
+                <div style={{fontSize:12,color:'#6B7280'}}>{sel.concentration}</div>
+              </div>
+            </div>
+            <div className="sep-cream"/>
+            {sel.certified
+              ? <button className="btn-primary" onClick={()=>onCertificate(sel)}>🔐 View Certificate of Ownership</button>
+              : <button className="btn-outline" onClick={()=>onCertificate(sel)}>+ Verify This Bottle</button>
+            }
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════
+   ROOT APP
+══════════════════════════════ */
+
+function App() {
+  const [side,setSide]=useState('salesman');
+  const [sTab,setSTab]=useState('dashboard');
+  const [cTab,setCTab]=useState('today');
+  const [sSetup,setSSetup]=useState(false);
+  const [cSetup,setCSetup]=useState(false);
+  const [upsell,setUpsell]=useState(false);
+  const [uSel,setUSel]=useState(null);
+  const [hooks,setHooks]=useState(null);
+  const [cert,setCert]=useState(null);
+  const isC=side==='customer';
+
+  return (
+    <div className={`scentium-app`} style={{minHeight:'100vh',background:isC?'var(--cream)':'#0D0618',color:isC?'#1F2937':'#fff'}}>
+
+      {/* Side switcher */}
+      <div style={{position:'fixed',top:12,left:'50%',transform:'translateX(-50%)',zIndex:200,
+        background:isC?'rgba(254,249,240,0.9)':'rgba(13,6,24,0.9)',borderRadius:100,padding:4,
+        display:'flex',gap:2,border:`1px solid ${isC?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.1)'}`,
+        backdropFilter:'blur(12px)',boxShadow:'0 4px 24px rgba(0,0,0,0.2)'}}>
+        {[['salesman','Staff'],['customer','Client']].map(([v,l])=>(
+          <button key={v} onClick={()=>setSide(v)} style={{padding:'6px 16px',borderRadius:100,border:'none',
+            background:side===v?'#7C3AED':'transparent',color:side===v?'#fff':isC?'#6B7280':'rgba(255,255,255,0.5)',
+            fontFamily:"'DM Sans',sans-serif",fontSize:12,fontWeight:600,cursor:'pointer',transition:'all 0.2s'}}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {/* SALESMAN */}
+      {!isC && (
+        <>
+          {!sSetup ? <SalesmanProfile onComplete={()=>setSSetup(true)}/> : (
+            <>
+              <div style={{flex:1,overflowY:'auto'}}>
+                {sTab==='dashboard' && <SalesmanDashboard onUpsell={()=>setUpsell(true)} onHooks={p=>setHooks(p)}/>}
+                {sTab==='crm' && <SalesmanCRM onVerify={b=>setCert(b)}/>}
+              </div>
+              <nav className="bottom-nav">
+                {[{k:'dashboard',icon:'◉',l:'Dashboard'},{k:'crm',icon:'⊞',l:'Client Book'}].map(item=>(
+                  <button key={item.k} className={`nav-item${sTab===item.k?' active':''}`} onClick={()=>setSTab(item.k)}>
+                    <span style={{fontSize:20}}>{item.icon}</span>
+                    <span style={{fontSize:10,fontWeight:500}}>{item.l}</span>
+                    {sTab===item.k && <div className="nav-dot"/>}
+                  </button>
+                ))}
+              </nav>
+
+              {/* Upsell sheet */}
+              {upsell && (
+                <div className="upsell-sheet">
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
+                    <div>
+                      <div style={{fontSize:11,color:'#D97706',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:4}}>⚡ Performance Booster</div>
+                      <div className="display-font" style={{fontSize:22,fontWeight:600}}>Longevity Concern Detected</div>
+                    </div>
+                    <button onClick={()=>{setUpsell(false);setUSel(null);}} style={{background:'rgba(255,255,255,0.08)',border:'none',color:'#fff',width:36,height:36,borderRadius:'50%',cursor:'pointer',fontSize:20,display:'flex',alignItems:'center',justifyContent:'center'}}>×</button>
+                  </div>
+                  <div style={{display:'flex',gap:12,marginBottom:20}}>
+                    {[{k:'conc',icon:'💧',title:'Concentration Upgrade',sub:'EDT → EDP\n4–6 hrs → 10–14 hrs',price:'+£45',note:'4x the lasting power'},
+                      {k:'lotion',icon:'✨',title:'Longevity Lotion',sub:'pH-neutral primer\n2–3x longer on any skin',price:'£65',note:'★ High Margin Item',noteCol:'#6EE7B7'}].map(p=>(
+                      <div key={p.k} className={`pathway-card${uSel===p.k?' selected':''}`} onClick={()=>setUSel(p.k)}>
+                        <div style={{fontSize:24,marginBottom:10}}>{p.icon}</div>
+                        <div style={{fontSize:13,fontWeight:700,marginBottom:6}}>{p.title}</div>
+                        <div style={{fontSize:11,color:'rgba(255,255,255,0.5)',lineHeight:1.4,marginBottom:10,whiteSpace:'pre-line'}}>{p.sub}</div>
+                        <div style={{fontSize:14,fontWeight:700,color:'#D97706'}}>{p.price}</div>
+                        <div style={{fontSize:10,color:p.noteCol||'rgba(255,255,255,0.3)',marginTop:4}}>{p.note}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {uSel && (
+                    <div className="fade-up glass-dark" style={{borderRadius:16,padding:14,marginBottom:16}}>
+                      <div style={{fontSize:11,color:'#A78BFA',marginBottom:6}}>Script Prompt:</div>
+                      <div style={{fontSize:13,color:'rgba(255,255,255,0.75)',lineHeight:1.5,fontStyle:'italic'}}>
+                        {uSel==='conc'
+                          ? '"The EDP concentration means the same amount of product gives you twice the presence. For a scent this complex, you want it to breathe through the full arc of the day."'
+                          : '"Most people don\'t realise the perfume lasts 2–3 times longer when the skin is primed. This lotion is pH-neutral and fragrance-free — it amplifies rather than competes."'}
+                      </div>
+                    </div>
+                  )}
+                  <button className="btn-gold" disabled={!uSel} onClick={()=>{setUpsell(false);setUSel(null);}} style={{opacity:uSel?1:0.4}}>
+                    Add to Client Basket
+                  </button>
+                </div>
+              )}
+              {hooks && <HooksModal perfume={hooks} onClose={()=>setHooks(null)}/>}
+              {cert && <CertModal bottle={cert} onClose={()=>setCert(null)}/>}
+            </>
+          )}
+        </>
+      )}
+
+      {/* CUSTOMER */}
+      {isC && (
+        <>
+          {!cSetup ? <CustomerProfile onComplete={()=>setCSetup(true)}/> : (
+            <>
+              <div style={{flex:1,overflowY:'auto',paddingTop:52}}>
+                {cTab==='today'      && <CustomerToday/>}
+                {cTab==='subscribe'  && <CustomerSubscription/>}
+                {cTab==='collection' && <CustomerCollection onCertificate={b=>setCert(b)}/>}
+              </div>
+              <nav className="bottom-nav customer-nav">
+                {[{k:'today',icon:'🌤️',l:'Today'},{k:'subscribe',icon:'♾️',l:'Subscribe'},{k:'collection',icon:'🏺',l:'My Vault'}].map(item=>(
+                  <button key={item.k} className={`nav-item${cTab===item.k?' active':''}`} onClick={()=>setCTab(item.k)}
+                    style={{color:cTab===item.k?'#7C3AED':'rgba(31,41,55,0.35)'}}>
+                    <span style={{fontSize:20}}>{item.icon}</span>
+                    <span style={{fontSize:10,fontWeight:500}}>{item.l}</span>
+                    {cTab===item.k && <div className="nav-dot"/>}
+                  </button>
+                ))}
+              </nav>
+              {cert && <CertModal bottle={cert} onClose={()=>setCert(null)}/>}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
